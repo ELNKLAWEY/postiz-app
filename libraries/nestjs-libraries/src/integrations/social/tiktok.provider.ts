@@ -424,8 +424,10 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
   // (privacy options, disabled interactions). The post screen must show it.
   @DashboardFunction()
   async creatorInfo(accessToken: string) {
+    // this.fetch turns an expired token into RefreshToken, so the dashboard
+    // bridge refreshes the channel and retries
     const { data } = await (
-      await fetch(
+      await this.fetch(
         'https://open.tiktokapis.com/v2/post/publish/creator_info/query/',
         {
           method: 'POST',
@@ -440,20 +442,10 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
     return data as {
       creator_avatar_url: string;
       creator_nickname: string;
-      creator_username: string;
       privacy_level_options: string[];
       comment_disabled: boolean;
       duet_disabled: boolean;
       stitch_disabled: boolean;
-      max_video_post_duration_sec: number;
-    };
-  }
-
-  async maxVideoLength(accessToken: string) {
-    const { max_video_post_duration_sec } = await this.creatorInfo(accessToken);
-
-    return {
-      maxDurationSeconds: max_video_post_duration_sec,
     };
   }
 

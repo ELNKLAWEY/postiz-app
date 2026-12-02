@@ -101,17 +101,25 @@ const TikTokSettings: FC<{
     if (!isLegacy) return;
     customFunc
       .get('creatorInfo')
-      .then((data: CreatorInfo) =>
-        data?.privacy_level_options ? setCreator(data) : setCreatorError(true)
-      )
-      .catch(() => setCreatorError(true));
+      .then((data: CreatorInfo) => {
+        if (!data?.privacy_level_options) throw new Error('no creator info');
+        setCreator(data);
+      })
+      .catch(() => {
+        setCreatorError(true);
+        setValue('privacy_level', '');
+      });
   }, [isLegacy]);
 
   useEffect(() => {
     if (!creator) return;
-    if (!creator.privacy_level_options.includes(getValues('privacy_level'))) {
-      setValue('privacy_level', '');
-    }
+    // Set it again even when it is allowed: the options were not rendered
+    // yet when the saved value was written, so the select shows "Select"
+    const current = getValues('privacy_level');
+    setValue(
+      'privacy_level',
+      creator.privacy_level_options.includes(current) ? current : ''
+    );
     if (creator.comment_disabled) setValue('comment', false);
     if (creator.duet_disabled) setValue('duet', false);
     if (creator.stitch_disabled) setValue('stitch', false);
